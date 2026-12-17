@@ -1177,6 +1177,9 @@ def update_command(prefix: Path, package_file: Path) -> list[str] | None:
     """How to upgrade this installation, judged by what installed it; None for a source checkout."""
     if "site-packages" not in package_file.resolve().parts:
         return None
+    if "+main." in __version__ and ".fast." in __version__:
+        # Never fall through to a stock install, even if the local updater is missing.
+        return [sys.executable, "-I", str(Path.home() / ".local/share/freehand-main/update.py")]
     if (prefix / "uv-receipt.toml").exists():
         return ["uv", "tool", "upgrade", DIST]
     if (prefix / "pipx_metadata.json").exists():
@@ -1195,7 +1198,7 @@ def cmd_update(args: argparse.Namespace) -> int:
     if not shutil.which(cmd[0]) and not Path(cmd[0]).is_absolute():
         print(f"Freehand was installed with {cmd[0]}, which is not on PATH. Run: {' '.join(cmd)}", file=sys.stderr)
         return 1
-    print(f"Freehand {__version__}: {' '.join(cmd)}")
+    print(f"Freehand {__version__}: {' '.join(cmd)}", flush=True)
     return subprocess.call(cmd)
 
 

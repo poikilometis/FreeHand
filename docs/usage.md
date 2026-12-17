@@ -25,7 +25,7 @@ freehand sessions         # list (--all), `sessions export <id> [-o page.html]`,
 freehand stats            # token use over the last 7 days, next to Codex and Claude Code from their local logs
 freehand doctor           # offline environment and security self-check (no API calls)
 freehand gc               # reclaim disk space under ~/.freehand (--days 30, --dry-run)
-freehand update           # upgrade with whichever tool installed Freehand
+freehand update           # update the managed WSL build from main, or use the original installer on stock builds
 ```
 
 Without a ChatGPT sign-in, the OpenAI API key is used: `OPENAI_API_KEY`, or the one saved with
@@ -33,6 +33,35 @@ Without a ChatGPT sign-in, the OpenAI API key is used: `OPENAI_API_KEY`, or the 
 ChatGPT, paste an OpenAI or an Anthropic API key, or how to set up a gateway or a local server) and sends nothing
 until one is there; a pasted key is typed unseen and kept in `~/.freehand/auth.json` only. `/login` brings the same
 list back at any time.
+
+## Local WSL updates
+
+For the WSL build labelled `+main.<revision>.fast.<patch hash>`, run `freehand update` in Ubuntu. The updater
+checks Microsoft's main branch with Git for Windows when available, falling back to Linux Git. It applies
+the local changes in a temporary checkout,
+builds a wheel, runs the speed tests and switches the virtual environment only after they pass. An unchanged
+revision and patch skip the rebuild. Reopen Freehand after an update to use the new version.
+
+The updater, patch and offline build wheels live under `~/.local/share/freehand-main/`. The installed environment
+is `~/.venvs/freehand`. The updater leaves your source checkout and session profiles alone. If Git reports a
+conflict, merge the affected changes into the local patch before retrying. If a future version requires a new
+dependency, put its compatible Linux wheel in the updater's `wheels/` folder. A direct reinstall from upstream
+with pip replaces the local commands.
+
+The updater uses Git's usual network settings. To use a specific proxy, set `FREEHAND_UPDATE_PROXY` in WSL
+to a URL reachable from the Git client. Start any required proxy before updating.
+
+To install the updater, start with a working Freehand environment at `~/.venvs/freehand`. Place wheels for
+`setuptools>=77`, `wheel`, `packaging`, `pytest`, `pluggy` and `iniconfig` in `build/wheels/` and run in WSL
+
+```bash
+state="$HOME/.local/share/freehand-main"
+install -d -m 700 "$state" "$state/wheels"
+install -m 600 scripts/update_wsl.py "$state/update.py"
+install -m 600 build/wheels/*.whl "$state/wheels/"
+git diff --binary --full-index f0e2395 HEAD -- src/freehand tests/test_speed.py > "$state/local.patch"
+"$HOME/.venvs/freehand/bin/python" -I "$state/update.py"
+```
 
 ## Providers
 
